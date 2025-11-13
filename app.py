@@ -81,7 +81,7 @@ def ensure_models_loaded():
 
     if _whisper_model is None:
         import whisper
-        whisper_model_name = os.getenv("WHISPER_MODEL", "small")
+        whisper_model_name = os.getenv("WHISPER_MODEL", "large-v2")
         _whisper_model = whisper.load_model(whisper_model_name)
 
     if _zsc_pipeline is None:
@@ -107,7 +107,7 @@ def ensure_models_loaded():
 # -------------------------
 def transcribe_audio(file_path: str) -> Dict[str, object]:
     ensure_models_loaded()
-    result = _whisper_model.transcribe(file_path, fp16=False)
+    result = _whisper_model.transcribe(file_path, fp16=False,language="kn",task="translate")
     text = result.get("text", "").strip()
     language = result.get("language")
     segments = result.get("segments") or []

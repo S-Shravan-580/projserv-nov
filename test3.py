@@ -1,5 +1,6 @@
 import streamlit as st
 import asyncio
+import winsdk.windows.devices.geolocation as wdg
 import websockets
 import json
 import requests
@@ -87,6 +88,14 @@ class EnhancedEmergencyClient:
             st.error(f"❌ Error sending audio data: {e}")
             return None
 
+async def _get_coords_async():
+    locator = wdg.Geolocator()
+    pos = await locator.get_geoposition_async()
+    coord = pos.coordinate.point.position
+    return coord.latitude, coord.longitude  # tuple
+
+def get_coords():
+    return asyncio.run(_get_coords_async())
 
 # --------------------- Streamlit GUI ---------------------
 st.set_page_config(page_title="🚨 Emergency Audio Client", layout="centered")
@@ -118,14 +127,17 @@ elif len(audio_recording) > 0:
 if save_path and st.button("🚀 Send to Server and Trigger Alert"):
     # Determine location (IP-based, simple)
     g = geocoder.ip("me")
+    lan,lon=get_coords()
     location_data = {
-        "latitude": g.latlng[0] if g.latlng else 0.0,
-        "longitude": g.latlng[1] if g.latlng else 0.0,
-        "address": g.city if g.city else "Unknown",
+        "latitude": lan,
+        "longitude": lon,
+      #  "address": g.city if g.city else "Unknown",
         "google_maps_url": f"https://www.google.com/maps?q={g.latlng[0]},{g.latlng[1]}" if g.latlng else "N/A"
     }
+    #st.write(f"📍 Location: {location_data['address']} ({location_data['latitude']}, {location_data['longitude']})")
+    st.write(f"📍 ({location_data['latitude']}, {location_data['longitude']})")
 
-    st.write(f"📍 Location: {location_data['address']} ({location_data['latitude']}, {location_data['longitude']})")
+
 
     async def process():
         client = EnhancedEmergencyClient()

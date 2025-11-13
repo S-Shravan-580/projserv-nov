@@ -13,6 +13,13 @@ import re
 from typing import Dict, List, Tuple, Any
 from collections import defaultdict
 
+try:
+    from transformers import pipeline
+    TRANSFORMERS_AVAILABLE = True
+except ImportError:
+    TRANSFORMERS_AVAILABLE = False
+    print("Warning: transformers library not available. Emotion analysis will be disabled.")
+
 class PriorityAnalyzer:
     """Analyzes emergency text to determine priority and urgency"""
     
@@ -374,3 +381,96 @@ def analyze_emergency_lexicon(text: str) -> Dict[str, Any]:
         Lexicon analysis results
     """
     return priority_analyzer.analyze_lexicon(text)
+
+# ---------------------------------------------
+# Emotion Analysis Integration
+# ---------------------------------------------
+
+# Global emotion model (lazy loading)
+_emotion_model = None
+
+def _get_emotion_model():
+    """Lazy load the emotion model"""
+    global _emotion_model
+    if _emotion_model is None and TRANSFORMERS_AVAILABLE:
+        try:
+            _emotion_model = pipeline(
+                "text-classification",
+                model="j-hartmann/emotion-english-distilroberta-base",
+                return_all_scores=True
+            )
+        except Exception as e:
+            print(f"Warning: Could not load emotion model: {e}")
+            return None
+    return _emotion_model
+
+def analyze_emergency_text(text: str) -> Dict[str, Any]:
+    """
+    Combined analysis function that performs both emotion and priority analysis
+    
+    Args:
+        text: Emergency text to analyze
+        
+    Returns:
+        Dictionary containing:
+        - input_text: Original input text
+        - emotion_analysis: Emotion detection results (if available)
+        - priority_analysis: Priority and urgency analysis results
+    """
+    # Step 1: Emotion detection
+    emotion_model = _get_emotion_model()
+    emotion_analysis = None
+    
+    if emotion_model:
+        try:
+            emotion_output = emotion_model(text)[0]
+            # Get emotion with highest score
+            top_emotion = max(emotion_output, key=lambda x: x['score'])
+            
+            emotion_analysis = {
+                "top_emotion": top_emotion["label"],
+                "emotion_score": round(top_emotion["score"], 3),
+                "all_emotions": emotion_output
+            }
+        except Exception as e:
+            print(f"Warning: Emotion analysis failed: {e}")
+            emotion_analysis = {
+                "error": str(e),
+                "available": False
+            }
+    else:
+        emotion_analysis = {
+            "available": False,
+            "message": "Emotion model not available"
+        }
+    
+    # Step 2: Priority analysis
+    priority_output = analyze_emergency_priority(text)
+    
+    # Final combined output
+    return {
+        "input_text": text,
+        "emotion_analysis": emotion_analysis,
+        "priority_analysis": priority_output
+    }
+
+# ---------------------------------------------
+# Test the Pipeline
+# ---------------------------------------------
+
+if __name__ == "__main__":
+    sample = "benki ide! building fire! please help quickly, people are stuck inside!"
+    result = analyze_emergency_text(sample)
+    
+    print("\n=== FINAL ANALYSIS ===")
+    print(f"Input Text: {result['input_text']}")
+    
+    if result["emotion_analysis"].get("available", True):
+        print(f"Top Emotion: {result['emotion_analysis']['top_emotion']}")
+        print(f"Emotion Score: {result['emotion_analysis']['emotion_score']}")
+    else:
+        print("Emotion Analysis: Not available")
+    
+    print(f"Priority Level: {result['priority_analysis']['priority_level']}")
+    print(f"Urgency Score: {result['priority_analysis']['urgency_score']}")
+    print(f"Confidence: {result['priority_analysis']['confidence']}")
