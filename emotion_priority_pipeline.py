@@ -6,7 +6,7 @@ from priority_module import analyze_emergency_priority
 # ---------------------------------------------
 emotion_model = pipeline(
     "text-classification",
-    model="j-hartmann/emotion-english-distilroberta-base",
+    model="bhadresh-savani/distilbert-base-uncased-emotion",
     return_all_scores=True
 )
 
@@ -39,7 +39,7 @@ def analyze_emergency_text(text):
 # ---------------------------------------------
 # 3. Test the Pipeline
 # ---------------------------------------------
-if _name_ == "_main_":
+if __name__ == "__main__":
     sample = "benki ide! building fire! please help quickly, people are stuck inside!"
     result = analyze_emergency_text(sample)
 

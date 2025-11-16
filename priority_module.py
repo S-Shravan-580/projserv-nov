@@ -111,6 +111,8 @@ class PriorityAnalyzer:
             "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't",
             "didn't", "won't", "wouldn't", "can't", "couldn't", "shouldn't"
         ]
+
+        self.negation_exceptions = ["not breathing", "not responding", "not conscious", "not moving", "no pulse", "no heartbeat", "unresponsive", "unconscious", "not able to move", "not waking up"]   
         
         # Speculation words (to assess confidence)
         self.speculation_words = [
@@ -219,6 +221,10 @@ class PriorityAnalyzer:
     
     def _detect_negations(self, text: str) -> float:
         """Detect negation words and return score (0.0 = no negations, 1.0 = many negations)"""
+        for phrase in self.negation_exceptions:
+            if phrase in text:
+                return 0.0
+                
         negation_count = sum(1 for word in self.negation_words if word in text)
         return min(negation_count * 0.2, 1.0)
     

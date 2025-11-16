@@ -46,7 +46,7 @@ def send_sms(emergency_type: str, message: str):
 
 # --------------------- Emergency Client ---------------------
 class EnhancedEmergencyClient:
-    def __init__(self, ws_url: str = "ws://localhost:8080"):
+    def __init__(self, ws_url: str = "ws://localhost:8081"):
         self.ws_url = ws_url
         self.websocket = None
 
@@ -96,6 +96,25 @@ async def _get_coords_async():
 
 def get_coords():
     return asyncio.run(_get_coords_async())
+    
+def get_address_from_coords(lat: float, lon: float) -> str:
+    try:
+        g = geocoder.osm([lat, lon], method='reverse')
+        if g.ok:
+            if g.city:
+                return g.city
+            elif g.state:
+                return g.state
+            elif g.country:
+                return g.country
+            else:
+                return g.address or "Unknown Location"
+        else:
+            return "Unknown Location"
+    except Exception as e:
+        st.error(f"❌ Error getting address: {e}")
+        return "Unknown Location"
+
 
 # --------------------- Streamlit GUI ---------------------
 st.set_page_config(page_title="🚨 Emergency Audio Client", layout="centered")
@@ -157,9 +176,9 @@ if save_path and st.button("🚀 Send to Server and Trigger Alert"):
                     f"Emergency: {emergency_type}\nMessage:{emergency_message} Immediate help needed!"
                 )
                 print(emergency_type, message)
-                #send_sms(emergency_type, message)
+                send_sms(emergency_type, message)
             else:
                 print(emergency_type, message)
-                #send_sms("error", "Audio processing failed, please check system.")
+                send_sms("error", "Audio processing failed, please check system.")
 
     asyncio.run(process())
